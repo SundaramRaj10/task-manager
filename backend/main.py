@@ -23,6 +23,9 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
 
 # VERY IMPORTANT 👇
 app = FastAPI()
+@app.get("/")
+def root():
+    return {"message": "API WORKING"}
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
