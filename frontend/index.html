@@ -117,11 +117,14 @@
         const password = document.getElementById("password").value;
 
         try {
-          const res = await fetch("http://127.0.0.1:8000/login", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email, password, role: "admin" }),
-          });
+          const res = await fetch(
+            "https://task-manager-jpyu.onrender.com/login",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email, password, role: "admin" }),
+            },
+          );
 
           const data = await res.json();
           console.log("login response:", data);
@@ -148,7 +151,7 @@
           }
         } catch (err) {
           console.error(err);
-          alert("Error connecting to backend");
+          alert("Error: " + err);
         }
       }
 
@@ -166,7 +169,7 @@
         }
 
         try {
-          await fetch("http://127.0.0.1:8000/tasks", {
+          await fetch("https://task-manager-jpyu.onrender.com/tasks", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -186,11 +189,14 @@
 
       async function loadTasks() {
         try {
-          const res = await fetch("http://127.0.0.1:8000/tasks", {
-            headers: {
-              Authorization: "Bearer " + token, // ✅ ADD THIS
+          const res = await fetch(
+            "https://task-manager-jpyu.onrender.com/tasks",
+            {
+              headers: {
+                Authorization: "Bearer " + token, // ✅ ADD THIS
+              },
             },
-          });
+          );
           const data = await res.json();
 
           const div = document.getElementById("tasks");
@@ -235,12 +241,15 @@
 
       async function markDone(id) {
         try {
-          await fetch(`http://127.0.0.1:8000/task/${id}?status=done`, {
-            method: "PUT",
-            headers: {
-              Authorization: "Bearer " + token, // ✅ ADD HERE
+          await fetch(
+            `https://task-manager-jpyu.onrender.com/task/${id}?status=done`,
+            {
+              method: "PUT",
+              headers: {
+                Authorization: "Bearer " + token,
+              },
             },
-          });
+          );
 
           loadTasks(); // refresh list
         } catch (err) {
