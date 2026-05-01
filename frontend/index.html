@@ -1,0 +1,257 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Task Manager</title>
+    <style>
+      body {
+        font-family: Arial;
+        background: linear-gradient(to right, #667eea, #764ba2);
+        text-align: center;
+        margin: 0;
+      }
+
+      .container {
+        width: 400px;
+        margin: 60px auto;
+        background: white;
+        padding: 25px;
+        border-radius: 15px;
+        box-shadow: 0px 10px 25px rgba(0, 0, 0, 0.2);
+      }
+
+      h2 {
+        margin-top: 15px;
+      }
+
+      input {
+        width: 90%;
+        margin: 8px;
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+      }
+
+      button {
+        width: 95%;
+        margin: 8px;
+        padding: 12px;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        font-weight: bold;
+      }
+
+      button:hover {
+        opacity: 0.9;
+      }
+
+      .login-btn {
+        background: #007bff;
+        color: white;
+      }
+
+      .task-btn {
+        background: #28a745;
+        color: white;
+      }
+
+      .logout-btn {
+        background: #dc3545;
+        color: white;
+      }
+
+      .task {
+        background: #f1f1f1;
+        margin: 10px;
+        padding: 12px;
+        border-radius: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .done {
+        color: green;
+        font-weight: bold;
+      }
+
+      .todo {
+        color: orange;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <h2 id="login-title">Login</h2>
+      <p id="user"></p>
+
+      <button
+        class="logout-btn"
+        id="logout-btn"
+        onclick="logout()"
+        style="display: none"
+      >
+        Logout
+      </button>
+
+      <input id="email" placeholder="Email" /><br />
+      <input id="password" placeholder="Password" /><br />
+
+      <button class="login-btn" onclick="login()">Login</button>
+
+      <h2>Create Task</h2>
+      <input id="task" placeholder="Task title" /><br />
+
+      <button class="task-btn" onclick="createTask()">Add Task</button>
+
+      <h2>Tasks</h2>
+      <div id="tasks"></div>
+    </div>
+
+    <script>
+      let token = localStorage.getItem("token") || "";
+
+      async function login() {
+        const email = document.getElementById("email").value;
+        const password = document.getElementById("password").value;
+
+        try {
+          const res = await fetch("http://127.0.0.1:8000/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password, role: "admin" }),
+          });
+
+          const data = await res.json();
+          console.log("login response:", data);
+
+          if (data.token) {
+            token = data.token;
+            localStorage.setItem("token", token);
+
+            alert("Login successful ✅");
+
+            // 👇 STEP 1: hide login section
+            document.getElementById("login-title").style.display = "none";
+            document.getElementById("email").style.display = "none";
+            document.getElementById("password").style.display = "none";
+
+            document.getElementById("user").innerText =
+              "Logged in as: " + email;
+
+            document.getElementById("logout-btn").style.display = "block";
+
+            loadTasks();
+          } else {
+            alert("Login failed ❌");
+          }
+        } catch (err) {
+          console.error(err);
+          alert("Error connecting to backend");
+        }
+      }
+
+      async function createTask() {
+        if (!token) {
+          alert("Please login first ❌");
+          return;
+        }
+
+        const title = document.getElementById("task").value;
+
+        if (!title.trim()) {
+          alert("Task cannot be empty ❌");
+          return;
+        }
+
+        try {
+          await fetch("http://127.0.0.1:8000/tasks", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + token,
+            },
+            body: JSON.stringify({ title, user_id: 1 }),
+          });
+
+          document.getElementById("task").value = "";
+
+          loadTasks();
+        } catch (err) {
+          console.error(err);
+          alert("Error creating task");
+        }
+      }
+
+      async function loadTasks() {
+        try {
+          const res = await fetch("http://127.0.0.1:8000/tasks", {
+            headers: {
+              Authorization: "Bearer " + token, // ✅ ADD THIS
+            },
+          });
+          const data = await res.json();
+
+          const div = document.getElementById("tasks");
+          div.innerHTML = "";
+
+          data.forEach((t) => {
+            div.innerHTML += `
+    <div class="task">
+      ${t.title}
+      <span class="${t.status === "done" ? "done" : "todo"}">
+        (${t.status})
+      </span>
+
+      ${
+        t.status === "todo"
+          ? `<button onclick="markDone(${t.id})">Done</button>`
+          : "✅ Completed"
+      }
+    </div>
+  `;
+          });
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      window.onload = function () {
+        if (token) {
+          document.getElementById("logout-btn").style.display = "block";
+          document.getElementById("login-title").style.display = "none";
+          document.getElementById("email").style.display = "none";
+          document.getElementById("password").style.display = "none";
+
+          document.getElementById("user").innerText =
+            "Logged in (saved session)";
+
+          document.querySelector("button[onclick='login()']").style.display =
+            "none";
+        }
+        loadTasks();
+      };
+
+      async function markDone(id) {
+        try {
+          await fetch(`http://127.0.0.1:8000/task/${id}?status=done`, {
+            method: "PUT",
+            headers: {
+              Authorization: "Bearer " + token, // ✅ ADD HERE
+            },
+          });
+
+          loadTasks(); // refresh list
+        } catch (err) {
+          console.error(err);
+          alert("Error updating task");
+        }
+      }
+      function logout() {
+        localStorage.removeItem("token");
+        location.reload();
+      }
+    </script>
+  </body>
+</html>
